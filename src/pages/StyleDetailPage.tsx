@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { BackIcon } from '../components/Icons';
 import { useAuth } from '../context/AuthContext';
 import { useWardrobeContext } from '../context/WardrobeContext';
+import styleReportImage from '../assets/detail-images/style-report.png';
 import './StyleDetailPage.css';
 
 interface Props {
@@ -51,6 +52,7 @@ export const StyleDetailPage: React.FC<Props> = ({ onBack }) => {
       </header>
 
       <div className="style-hero">
+        <img src={styleReportImage} alt="穿搭风格报告视觉图" className="style-hero-image" />
         <div className="style-hero-avatar">{user?.avatarEmoji || '👤'}</div>
         <h1 className="style-hero-name">{user?.nickname || '游客'}</h1>
         <p className="style-hero-sub">穿搭风格报告</p>

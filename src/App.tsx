@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import './App.css';
 import { HomePage } from './pages/HomePage';
 import { WardrobePage } from './pages/WardrobePage';
@@ -22,15 +22,122 @@ import { ProfileEditPage } from './pages/ProfileEditPage';
 import { ClothingDetailPage } from './pages/ClothingDetailPage';
 import { OutfitDetailPage } from './pages/OutfitDetailPage';
 import { PostDetailPage } from './pages/PostDetailPage';
+import { BottleDetailPage } from './pages/BottleDetailPage';
 import { EcoDetailPage } from './pages/EcoDetailPage';
 import { StyleDetailPage } from './pages/StyleDetailPage';
-import { HomeIcon, WardrobeIcon, CommunityIcon, UserIcon, PlusIcon, CameraIcon, ImageIcon, LinkIcon } from './components/Icons';
+import { HelpDetailPage } from './pages/HelpDetailPage';
+import { HomeIcon, WardrobeIcon, CommunityIcon, UserIcon, PlusIcon, ImageIcon } from './components/Icons';
 import { ChatPanel, ChatButton } from './components/ChatPanel';
 import { NetworkStatusBanner } from './components/NetworkStatusBanner';
+import type { ClothingItem } from './types';
 
-export type AppPage = 'home' | 'wardrobe' | 'match' | 'community' | 'me' | 'body-fit' | 'calendar' | 'rating' | 'inspiration' | 'prompts' | 'favorites' | 'history' | 'settings' | 'messages' | 'feedback' | 'about' | 'profile-edit' | 'clothing-detail' | 'outfit-detail' | 'post-detail' | 'eco-detail' | 'style-detail';
+export type AppPage = 'home' | 'wardrobe' | 'match' | 'community' | 'me' | 'body-fit' | 'calendar' | 'rating' | 'inspiration' | 'prompts' | 'favorites' | 'history' | 'settings' | 'messages' | 'feedback' | 'about' | 'profile-edit' | 'clothing-detail' | 'outfit-detail' | 'post-detail' | 'bottle-detail' | 'eco-detail' | 'style-detail' | 'help-detail';
 
 const COMMUNITY_UNREAD = 5;
+
+type NewWardrobeItem = Omit<ClothingItem, 'id' | 'createdAt' | 'updatedAt' | 'userId'>;
+
+type PendingUpload = {
+  imageDataUrl: string;
+  fileName: string;
+  fileSize: number;
+};
+
+type UploadFormState = {
+  name: string;
+  category: ClothingItem['category'];
+  subCategory: string;
+  brand: string;
+  color: string;
+  material: string;
+  size: string;
+  price: string;
+  tags: string;
+  notes: string;
+};
+
+const CATEGORY_OPTIONS: Array<{ value: ClothingItem['category']; label: string; subCategory: string }> = [
+  { value: 'tops', label: '上衣', subCategory: '上衣' },
+  { value: 'bottoms', label: '下装', subCategory: '下装' },
+  { value: 'dresses', label: '连衣裙', subCategory: '连衣裙' },
+  { value: 'outerwear', label: '外套', subCategory: '外套' },
+  { value: 'shoes', label: '鞋履', subCategory: '鞋履' },
+  { value: 'bags', label: '包袋', subCategory: '包袋' },
+  { value: 'accessories', label: '配饰', subCategory: '配饰' },
+  { value: 'underwear', label: '内衣', subCategory: '内衣' },
+];
+
+const inferCategoryFromName = (name: string): ClothingItem['category'] => {
+  const lowerName = name.toLowerCase();
+
+  if (/(鞋|靴|sneaker|shoe|boot|loafer|heel)/i.test(lowerName)) return 'shoes';
+  if (/(包|袋|bag|tote|handbag|clutch)/i.test(lowerName)) return 'bags';
+  if (/(裙|dress|skirt)/i.test(lowerName)) return 'dresses';
+  if (/(裤|jeans|pants|trouser|shorts)/i.test(lowerName)) return 'bottoms';
+  if (/(外套|风衣|大衣|coat|jacket|blazer|trench)/i.test(lowerName)) return 'outerwear';
+  if (/(帽|围巾|项链|耳环|belt|scarf|hat|necklace)/i.test(lowerName)) return 'accessories';
+
+  return 'tops';
+};
+
+const getDefaultUploadForm = (fileName: string): UploadFormState => {
+  const cleanName = fileName.replace(/\.[^.]+$/, '').trim();
+  const category = inferCategoryFromName(cleanName);
+  const categoryOption = CATEGORY_OPTIONS.find((option) => option.value === category);
+
+  return {
+    name: cleanName ? cleanName.slice(0, 18) : '本地上传单品',
+    category,
+    subCategory: categoryOption?.subCategory ?? '本地上传',
+    brand: '',
+    color: '#F8F8F8',
+    material: '',
+    size: '',
+    price: '',
+    tags: '本地上传, 待完善',
+    notes: '',
+  };
+};
+
+const createUploadedWardrobeItem = (
+  imageDataUrl: string,
+  fileName: string,
+  form: UploadFormState,
+): NewWardrobeItem => {
+  const fallback = getDefaultUploadForm(fileName);
+  const tags = form.tags
+    .split(/[,，\s]+/)
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+
+  return {
+    name: form.name.trim() || fallback.name,
+    category: form.category,
+    subCategory: form.subCategory.trim() || fallback.subCategory,
+    brand: form.brand.trim() || '本地上传',
+    color: form.color,
+    colors: [form.color],
+    pattern: 'solid',
+    material: form.material.trim() || '待补充',
+    season: ['all'],
+    style: ['casual'],
+    occasion: ['home', 'commute'],
+    size: form.size.trim() || '待补充',
+    fit: 'regular',
+    price: Number(form.price) || 0,
+    purchaseDate: new Date(),
+    purchaseChannel: '本地上传',
+    images: [imageDataUrl],
+    thumbnail: imageDataUrl,
+    wearCount: 0,
+    isFavorite: false,
+    isArchived: false,
+    tags: tags.length > 0 ? tags : ['本地上传', '待完善'],
+    notes: form.notes.trim() || '从本地图片上传入橱，可在详情页继续完善穿着记录。',
+    careInstructions: '待补充',
+    sustainability: { isRecycled: false },
+  };
+};
 
 function AppShell() {
   const [currentPage, setCurrentPage] = useState<AppPage>('home');
@@ -39,7 +146,11 @@ function AppShell() {
   const [globalToast, setGlobalToast] = useState<string | null>(null);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
-  const { items } = useWardrobeContext();
+  const [pendingUpload, setPendingUpload] = useState<PendingUpload | null>(null);
+  const [uploadForm, setUploadForm] = useState<UploadFormState>(() => getDefaultUploadForm(''));
+  const [isSavingUpload, setIsSavingUpload] = useState(false);
+  const uploadInputRef = useRef<HTMLInputElement>(null);
+  const { items, addItem } = useWardrobeContext();
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
@@ -47,7 +158,7 @@ function AppShell() {
   }, []);
 
   useEffect(() => {
-    const pages: AppPage[] = ['home', 'wardrobe', 'match', 'community', 'me', 'body-fit', 'calendar', 'rating', 'inspiration', 'prompts', 'favorites', 'history', 'settings', 'messages', 'feedback', 'about', 'profile-edit', 'clothing-detail', 'outfit-detail', 'post-detail', 'eco-detail', 'style-detail'];
+    const pages: AppPage[] = ['home', 'wardrobe', 'match', 'community', 'me', 'body-fit', 'calendar', 'rating', 'inspiration', 'prompts', 'favorites', 'history', 'settings', 'messages', 'feedback', 'about', 'profile-edit', 'clothing-detail', 'outfit-detail', 'post-detail', 'bottle-detail', 'eco-detail', 'style-detail', 'help-detail'];
     const handleNavigate = (e: Event) => {
         const ce = e as CustomEvent<{ page?: string; detailId?: string; params?: Record<string, string> }>;
         const p = ce.detail?.page;
@@ -90,9 +201,117 @@ function AppShell() {
   const formatTime = (date: Date) =>
     date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
 
+  const openLocalUpload = () => {
+    uploadInputRef.current?.click();
+  };
+
   const pushToast = (msg: string) => {
+    if (showModal && (msg.includes('相机') || msg.includes('相册') || msg.includes('链接') || msg.includes('鐩告満') || msg.includes('鐩稿唽') || msg.includes('閾炬帴'))) {
+      openLocalUpload();
+      return;
+    }
     setGlobalToast(msg);
     window.setTimeout(() => setGlobalToast(null), 2600);
+  };
+
+  const closeUploadModal = () => {
+    setShowModal(false);
+    setPendingUpload(null);
+    setUploadForm(getDefaultUploadForm(''));
+    setIsSavingUpload(false);
+  };
+
+  const handleLocalFileSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      pushToast('请选择图片文件');
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = async () => {
+      const imageDataUrl = typeof reader.result === 'string' ? reader.result : '';
+
+      if (!imageDataUrl) {
+        pushToast('图片读取失败，请换一张图片');
+        return;
+      }
+
+      setPendingUpload({ imageDataUrl, fileName: file.name, fileSize: file.size });
+      setUploadForm(getDefaultUploadForm(file.name));
+      setShowModal(true);
+    };
+
+    reader.onerror = () => {
+      pushToast('图片读取失败，请换一张图片');
+    };
+
+    reader.readAsDataURL(file);
+  };
+
+  const handleUploadCategoryChange = (category: ClothingItem['category']) => {
+    const categoryOption = CATEGORY_OPTIONS.find((option) => option.value === category);
+    setUploadForm((form) => ({
+      ...form,
+      category,
+      subCategory: form.subCategory === '本地上传' || CATEGORY_OPTIONS.some((option) => option.subCategory === form.subCategory)
+        ? categoryOption?.subCategory ?? form.subCategory
+        : form.subCategory,
+    }));
+  };
+
+  const handleConfirmUpload = async () => {
+    if (!pendingUpload) {
+      openLocalUpload();
+      return;
+    }
+
+    if (!uploadForm.name.trim()) {
+      pushToast('请先填写单品名称');
+      return;
+    }
+
+    setIsSavingUpload(true);
+
+    try {
+      const item = createUploadedWardrobeItem(pendingUpload.imageDataUrl, pendingUpload.fileName, uploadForm);
+      const savedItem = await addItem(item);
+      setShowModal(false);
+      setPendingUpload(null);
+      setUploadForm(getDefaultUploadForm(''));
+      setCurrentPage('wardrobe');
+      setDetailId(null);
+      window.setTimeout(() => {
+        document.querySelector('.main-content')?.scrollTo({ top: 0, behavior: 'auto' });
+      }, 0);
+      pushToast(savedItem ? `${item.name} 已入柜` : `${item.name} 已保存到本地衣橱`);
+    } catch (error) {
+      console.error('本地上传入柜失败:', error);
+      pushToast('保存失败，请再试一次');
+    } finally {
+      setIsSavingUpload(false);
+    }
+  };
+
+  const openPostDetail = (id: string) => {
+    setDetailId(id);
+    setCurrentPage('post-detail');
+    window.setTimeout(() => {
+      document.querySelector('.main-content')?.scrollTo({ top: 0, behavior: 'auto' });
+    }, 0);
+  };
+
+  const openBottleDetail = (id: string) => {
+    setDetailId(id);
+    setCurrentPage('bottle-detail');
+    window.setTimeout(() => {
+      document.querySelector('.main-content')?.scrollTo({ top: 0, behavior: 'auto' });
+    }, 0);
   };
 
   const renderPage = () => {
@@ -104,7 +323,7 @@ function AppShell() {
       case 'match':
         return <MatchPage />;
       case 'community':
-        return <CommunityPage />;
+        return <CommunityPage onOpenPostDetail={openPostDetail} onOpenBottleDetail={openBottleDetail} />;
       case 'me':
         return <MePage />;
       case 'body-fit':
@@ -137,10 +356,14 @@ function AppShell() {
         return <OutfitDetailPage outfitId={detailId ?? ''} />;
       case 'post-detail':
         return <PostDetailPage postId={detailId ?? ''} onBack={() => { setCurrentPage('community'); setDetailId(null); }} />;
+      case 'bottle-detail':
+        return <BottleDetailPage bottleId={detailId ?? ''} onBack={() => { setCurrentPage('community'); setDetailId(null); }} />;
       case 'eco-detail':
         return <EcoDetailPage onBack={() => { setCurrentPage('home'); setDetailId(null); }} />;
       case 'style-detail':
         return <StyleDetailPage onBack={() => { setCurrentPage('me'); setDetailId(null); }} />;
+      case 'help-detail':
+        return <HelpDetailPage onBack={() => { setCurrentPage('community'); setDetailId(null); }} />;
       default:
         return <HomePage />;
     }
@@ -165,6 +388,7 @@ function AppShell() {
 
       <main className="main-content">{renderPage()}</main>
 
+      {currentPage !== 'post-detail' && currentPage !== 'bottle-detail' && (
       <nav className="bottom-nav" aria-label="主导航">
         <button
           type="button"
@@ -224,21 +448,22 @@ function AppShell() {
           <span className="nav-label">我的</span>
         </button>
       </nav>
+      )}
 
       {showModal && (
         <div
           className="modal-overlay"
           role="presentation"
-          onClick={() => setShowModal(false)}
-          onKeyDown={(e) => e.key === 'Escape' && setShowModal(false)}
+          onClick={closeUploadModal}
+          onKeyDown={(e) => e.key === 'Escape' && closeUploadModal()}
         >
           <div
-            className="modal-content"
+            className={`modal-content ${pendingUpload ? 'modal-content--upload-review' : ''}`}
             role="dialog"
             aria-labelledby="upload-title"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 id="upload-title">添加入橱</h3>
+            <h3 id="upload-title">{pendingUpload ? '确认入柜信息' : '添加入橱'}</h3>
             <p
               style={{
                 textAlign: 'center',
@@ -248,63 +473,160 @@ function AppShell() {
                 marginBottom: '1rem',
               }}
             >
-              AI 将识别品类、颜色与材质，并写入你的数字衣橱
+              {pendingUpload ? '确认图片和基础信息后，保存到你的智能衣橱' : '选择一张本地实物图，入柜前可以编辑名称、品类和标签'}
             </p>
-            <div className="upload-options">
-              <button
-                type="button"
-                className="upload-option"
-                onClick={() => {
-                  pushToast('已打开相机占位：接入设备后将启动拍摄与抠图');
-                  setShowModal(false);
-                }}
-              >
-                <div className="upload-icon"><CameraIcon size={28} color="white" /></div>
-                <span>拍照</span>
-              </button>
-              <button
-                type="button"
-                className="upload-option"
-                onClick={() => {
-                  pushToast('已从相册选取（演示）：AI 识别中…');
-                  setShowModal(false);
-                }}
-              >
-                <div
-                  className="upload-icon"
-                  style={{
-                    background: 'linear-gradient(145deg, #c45c48 0%, #8b3d35 100%)',
-                  }}
-                >
-                  <ImageIcon size={28} color="white" />
+            {pendingUpload ? (
+              <div className="upload-review">
+                <div className="upload-preview-card">
+                  <img src={pendingUpload.imageDataUrl} alt={uploadForm.name || '待入柜单品'} />
+                  <button type="button" className="upload-preview-change" onClick={openLocalUpload}>
+                    更换图片
+                  </button>
                 </div>
-                <span>相册</span>
-              </button>
-              <button
-                type="button"
-                className="upload-option"
-                onClick={() => {
-                  pushToast('链接解析已排队：将尝试抓取主图与商品属性');
-                  setShowModal(false);
-                }}
-              >
-                <div
-                  className="upload-icon"
-                  style={{
-                    background: 'linear-gradient(145deg, #6b6b70 0%, #3d3d40 100%)',
-                  }}
-                >
-                  <LinkIcon size={28} color="white" />
+
+                <div className="upload-form-grid">
+                  <label className="upload-field upload-field--full">
+                    <span>单品名称</span>
+                    <input
+                      value={uploadForm.name}
+                      maxLength={24}
+                      onChange={(event) => setUploadForm((form) => ({ ...form, name: event.target.value }))}
+                      placeholder="例如：白色短袖衬衫"
+                    />
+                  </label>
+
+                  <label className="upload-field">
+                    <span>品类</span>
+                    <select
+                      value={uploadForm.category}
+                      onChange={(event) => handleUploadCategoryChange(event.target.value as ClothingItem['category'])}
+                    >
+                      {CATEGORY_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="upload-field">
+                    <span>细分类</span>
+                    <input
+                      value={uploadForm.subCategory}
+                      onChange={(event) => setUploadForm((form) => ({ ...form, subCategory: event.target.value }))}
+                      placeholder="例如：衬衫、牛仔裤"
+                    />
+                  </label>
+
+                  <label className="upload-field">
+                    <span>品牌</span>
+                    <input
+                      value={uploadForm.brand}
+                      onChange={(event) => setUploadForm((form) => ({ ...form, brand: event.target.value }))}
+                      placeholder="可不填"
+                    />
+                  </label>
+
+                  <label className="upload-field upload-field--color">
+                    <span>主色</span>
+                    <input
+                      type="color"
+                      value={uploadForm.color}
+                      onChange={(event) => setUploadForm((form) => ({ ...form, color: event.target.value }))}
+                      aria-label="选择主色"
+                    />
+                  </label>
+
+                  <label className="upload-field">
+                    <span>尺码</span>
+                    <input
+                      value={uploadForm.size}
+                      onChange={(event) => setUploadForm((form) => ({ ...form, size: event.target.value }))}
+                      placeholder="例如：M / 37"
+                    />
+                  </label>
+
+                  <label className="upload-field">
+                    <span>材质</span>
+                    <input
+                      value={uploadForm.material}
+                      onChange={(event) => setUploadForm((form) => ({ ...form, material: event.target.value }))}
+                      placeholder="例如：棉、皮革"
+                    />
+                  </label>
+
+                  <label className="upload-field">
+                    <span>价格</span>
+                    <input
+                      type="number"
+                      min="0"
+                      inputMode="decimal"
+                      value={uploadForm.price}
+                      onChange={(event) => setUploadForm((form) => ({ ...form, price: event.target.value }))}
+                      placeholder="可不填"
+                    />
+                  </label>
+
+                  <label className="upload-field upload-field--full">
+                    <span>标签</span>
+                    <input
+                      value={uploadForm.tags}
+                      onChange={(event) => setUploadForm((form) => ({ ...form, tags: event.target.value }))}
+                      placeholder="用逗号分隔，例如：通勤, 百搭"
+                    />
+                  </label>
+
+                  <label className="upload-field upload-field--full">
+                    <span>备注</span>
+                    <textarea
+                      value={uploadForm.notes}
+                      rows={2}
+                      onChange={(event) => setUploadForm((form) => ({ ...form, notes: event.target.value }))}
+                      placeholder="记录来源、穿搭想法或护理提醒"
+                    />
+                  </label>
                 </div>
-                <span>链接导入</span>
-              </button>
-            </div>
-            <button type="button" className="modal-close" onClick={() => setShowModal(false)}>
-              取消
-            </button>
+
+                <div className="upload-review-actions">
+                  <button type="button" className="modal-close" onClick={closeUploadModal}>
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    className="upload-save"
+                    onClick={handleConfirmUpload}
+                    disabled={isSavingUpload}
+                  >
+                    {isSavingUpload ? '保存中...' : '确认入柜'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="upload-options upload-options--single">
+                  <button
+                    type="button"
+                    className="upload-option upload-option--single"
+                    onClick={openLocalUpload}
+                  >
+                    <div className="upload-icon"><ImageIcon size={28} color="white" /></div>
+                    <span>本地上传</span>
+                  </button>
+                </div>
+                <button type="button" className="modal-close" onClick={closeUploadModal}>
+                  取消
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}
+
+      <input
+        ref={uploadInputRef}
+        type="file"
+        accept="image/*"
+        className="upload-file-input"
+        onChange={handleLocalFileSelected}
+      />
 
       {globalToast && (
         <div className="toast toast--global" role="status">

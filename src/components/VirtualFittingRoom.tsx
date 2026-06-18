@@ -1,7 +1,8 @@
 // src/components/VirtualFittingRoom.tsx
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import type { ClothingItem, Outfit, OccasionType, OutfitItem } from '../types';
 import { generateId } from '../utils';
+import { getWardrobeItemImage } from '../utils/wardrobeImages';
 import './VirtualFittingRoom.css';
 
 interface VirtualFittingRoomProps {
@@ -23,15 +24,29 @@ const sceneToOccasion: Record<SceneType, OccasionType> = {
 
 export const VirtualFittingRoom: React.FC<VirtualFittingRoomProps> = ({
   items,
-  currentOutfit: _currentOutfit,
+  currentOutfit,
   onSaveOutfit,
   isGenerating,
   isLoading = false,
 }) => {
-  void _currentOutfit;
   const [selectedScene, setSelectedScene] = useState<SceneType>('commute');
   const [selectedItems, setSelectedItems] = useState<ClothingItem[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>('tops');
+
+  useEffect(() => {
+    if (!currentOutfit) return;
+
+    const outfitItems = currentOutfit.items
+      .map((outfitItem) => items.find((item) => item.id === outfitItem.itemId))
+      .filter(Boolean) as ClothingItem[];
+
+    setSelectedItems(outfitItems);
+    if (currentOutfit.occasion === 'date' || currentOutfit.occasion === 'sport' || currentOutfit.occasion === 'commute') {
+      setSelectedScene(currentOutfit.occasion);
+    } else {
+      setSelectedScene('casual');
+    }
+  }, [currentOutfit, items]);
 
   const scenes: { id: SceneType; name: string; gradient: string }[] = [
     { id: 'commute', name: '通勤', gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
@@ -70,7 +85,7 @@ export const VirtualFittingRoom: React.FC<VirtualFittingRoomProps> = ({
           <div className="model-clothes">
             {selectedItems.map(item => (
               <div key={item.id} className={`model-item model-${item.category}`}>
-                {item.thumbnail}
+                <img src={getWardrobeItemImage(item)} alt={item.name} />
               </div>
             ))}
             {selectedItems.length === 0 && <div className="model-placeholder">👩</div>}
@@ -131,7 +146,9 @@ export const VirtualFittingRoom: React.FC<VirtualFittingRoomProps> = ({
                 className={`selectable-item ${selectedItems.find((i) => i.id === item.id) ? 'selected' : ''}`}
                 onClick={() => addToOutfit(item)}
               >
-                <div className="item-thumb">{item.thumbnail}</div>
+                <div className="item-thumb">
+                  <img src={getWardrobeItemImage(item)} alt={item.name} loading="lazy" />
+                </div>
                 <span className="item-name">{item.name}</span>
               </button>
             ))

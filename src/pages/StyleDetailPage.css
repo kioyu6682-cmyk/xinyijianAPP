@@ -9,6 +9,16 @@
   padding: 1.5rem 0;
 }
 
+.style-hero-image {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: var(--xy-radius-lg);
+  border: 1px solid var(--xy-line);
+  box-shadow: var(--xy-shadow-card);
+  margin-bottom: 1rem;
+}
+
 .style-hero-avatar {
   font-size: 3.5rem;
   width: 5rem;

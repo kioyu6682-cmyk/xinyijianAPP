@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { OFFLINE_MODE } from '../config/offlineMode';
 import { supabase } from '../lib/supabaseClient';
 import './CommentEditor.css';
 
@@ -8,95 +9,97 @@ interface CommentEditorProps {
   onCommentAdded?: () => void;
 }
 
+interface LocalComment {
+  id: string;
+  post_id: string;
+  user_id: string;
+  content: string;
+  likes: number;
+  created_at: string;
+  user: {
+    nickname: string;
+    avatar_emoji: string;
+  };
+}
+
+const COMMENTS_KEY = 'xinyijian_comments';
+const COMMENT_SUGGESTIONS = ['这个搭配很实用', '图片和说明都很清楚', '想看更多类似穿搭'];
+
+const readLocalComments = (): LocalComment[] => {
+  try {
+    return JSON.parse(localStorage.getItem(COMMENTS_KEY) || '[]');
+  } catch {
+    return [];
+  }
+};
+
+const saveLocalComment = (comment: LocalComment) => {
+  const comments = readLocalComments();
+  localStorage.setItem(COMMENTS_KEY, JSON.stringify([comment, ...comments]));
+};
+
 export const CommentEditor: React.FC<CommentEditorProps> = ({ postId, onCommentAdded }) => {
   const { user } = useAuth();
   const [content, setContent] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState('');
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    console.log('=== 提交评论 ===');
-    console.log('内容:', content);
-    console.log('用户:', user);
-    console.log('帖子ID:', postId);
-    
-    if (!content.trim()) {
-      console.log('❌ 内容为空');
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+
+    const text = content.trim();
+    if (!text) {
       setMessage('请输入评论内容');
       return;
     }
 
     if (!user) {
-      console.log('❌ 用户未登录');
-      setMessage('请先登录');
+      setMessage('请先登录后再评论');
       return;
     }
 
     setIsSubmitting(true);
     setMessage('');
 
-    let savedToServer = false;
+    const newComment: LocalComment = {
+      id: `local_${Date.now()}`,
+      post_id: postId,
+      user_id: user.id,
+      content: text,
+      likes: 0,
+      created_at: new Date().toISOString(),
+      user: {
+        nickname: user.nickname || '我',
+        avatar_emoji: user.avatarEmoji || '👤',
+      },
+    };
 
-    try {
-      console.log('尝试保存到服务器...');
-      const { error } = await supabase
-        .from('comments')
-        .insert({
-          post_id: postId,
-          user_id: user.id,
-          content: content.trim(),
-          created_at: new Date().toISOString()
-        });
-
-      if (!error) {
-        savedToServer = true;
-        console.log('✅ 服务器保存成功');
-      } else {
-        console.log('⚠️ 服务器保存失败:', error.message);
-      }
-    } catch (err) {
-      console.log('⚠️ 服务器保存异常:', err);
-    }
-
-    // 保存到本地存储作为后备
-    if (!savedToServer) {
-      try {
-        console.log('尝试保存到本地存储...');
-        const localComments = JSON.parse(localStorage.getItem('xinyijian_comments') || '[]');
-        const newComment = {
-          id: `local_${Date.now()}`,
-          post_id: postId,
-          user_id: user.id,
-          content: content.trim(),
-          likes: 0,
-          created_at: new Date().toISOString(),
-          user: {
-            nickname: user.nickname,
-            avatar_emoji: user.avatarEmoji
-          }
-        };
-        localComments.push(newComment);
-        localStorage.setItem('xinyijian_comments', JSON.stringify(localComments));
-        console.log('✅ 本地存储成功');
-      } catch (localErr) {
-        console.error('❌ 本地存储失败:', localErr);
-      }
-    }
-
+    saveLocalComment(newComment);
     setContent('');
-    const msg = savedToServer ? '✅ 评论成功！' : '⚠️ 已保存到本地，网络恢复后将自动同步';
-    console.log('显示消息:', msg);
-    setMessage(msg);
-    
-    if (onCommentAdded) {
-      console.log('触发评论添加回调');
-      onCommentAdded();
+    setMessage('评论已发布');
+    onCommentAdded?.();
+    setIsSubmitting(false);
+
+    if (!OFFLINE_MODE) {
+      try {
+        await supabase.from('comments').insert({
+          post_id: postId,
+          user_id: user.id,
+          content: text,
+          likes: 0,
+          created_at: newComment.created_at,
+        });
+      } catch {
+        setMessage('评论已保存在本地，网络恢复后可同步');
+      }
     }
 
-    setTimeout(() => setMessage(''), savedToServer ? 2000 : 3000);
-    setIsSubmitting(false);
+    window.setTimeout(() => setMessage(''), 2200);
+  };
+
+  const fillSuggestion = (text: string) => {
+    setContent(text);
+    setMessage('');
   };
 
   return (
@@ -108,20 +111,29 @@ export const CommentEditor: React.FC<CommentEditorProps> = ({ postId, onCommentA
               className="comment-input"
               placeholder="写下你的评论..."
               value={content}
-              onChange={(e) => setContent(e.target.value)}
+              onChange={(event) => setContent(event.target.value)}
               maxLength={500}
               rows={3}
               disabled={isSubmitting}
             />
             <span className="char-count">{content.length}/500</span>
           </div>
+          <div className="comment-suggestions" aria-label="快捷评论">
+            {COMMENT_SUGGESTIONS.map((suggestion) => (
+              <button
+                key={suggestion}
+                type="button"
+                className="comment-suggestion"
+                onClick={() => fillSuggestion(suggestion)}
+                disabled={isSubmitting}
+              >
+                {suggestion}
+              </button>
+            ))}
+          </div>
           <div className="comment-actions">
-            <button
-              type="submit"
-              className="submit-btn"
-              disabled={isSubmitting || !content.trim()}
-            >
-              {isSubmitting ? '发送中...' : '发送'}
+            <button type="submit" className="submit-btn" disabled={isSubmitting || !content.trim()}>
+              {isSubmitting ? '发送中...' : '发送评论'}
             </button>
           </div>
         </form>
@@ -137,12 +149,8 @@ export const CommentEditor: React.FC<CommentEditorProps> = ({ postId, onCommentA
           </button>
         </div>
       )}
-      
-      {message && (
-        <div className={`message ${message.includes('成功') ? 'success' : 'error'}`}>
-          {message}
-        </div>
-      )}
+
+      {message && <div className="message success">{message}</div>}
     </div>
   );
 };

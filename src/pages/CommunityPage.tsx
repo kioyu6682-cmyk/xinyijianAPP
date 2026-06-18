@@ -1,16 +1,23 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { HeartIcon, MessageIcon } from '../components/Icons';
+import { BOTTLES as COMMUNITY_BOTTLES } from '../data/communityBottles';
+import { createDetailImage } from '../utils/detailImages';
+import communityBeltDressImage from '../assets/detail-images/community-belt-dress-v2.png';
+import communityWorkwearImage from '../assets/detail-images/community-workwear.png';
+import communitySustainableImage from '../assets/detail-images/community-sustainable.png';
+import communityColorSocksImage from '../assets/detail-images/community-color-socks.png';
 import './CommunityPage.css';
-import { HeartIcon, MessageIcon, DressIcon, ShoeIcon, ScarfIcon } from '../components/Icons';
 
 type Tab = 'challenge' | 'bottle' | 'help';
+
 type InteractionUser = {
   id: string;
   name: string;
   avatar: string;
   action: '点赞' | '评论' | '转发';
-  postTitle: string;
-  postExcerpt: string;
+  detailPostId: string;
 };
+
 type PostItem = {
   id: string;
   author: string;
@@ -23,177 +30,206 @@ type PostItem = {
   interactions: InteractionUser[];
 };
 
+type HelpRequest = {
+  id: string;
+  title: string;
+  scene: string;
+  question: string;
+  tags: string[];
+  image: string;
+  status: '待应答' | '已收录';
+  createdAt: string;
+};
+
+type HelpFormState = {
+  title: string;
+  scene: string;
+  question: string;
+  tags: string;
+};
+
+interface CommunityPageProps {
+  onOpenPostDetail?: (postId: string) => void;
+  onOpenBottleDetail?: (bottleId: string) => void;
+}
+
 const POSTS: PostItem[] = [
   {
     id: '1',
     author: '林一',
-    avatar: String.fromCodePoint(0x1f469),
+    avatar: '👩',
     likes: 1204,
     comments: 52,
     tag: '腰带魔法',
     excerpt: '用腰带提高腰线，旧连衣裙有了新比例。',
-    image: 'https://neeko-copilot.bytedance.net/api/text2image?prompt=woman%20wearing%20dress%20with%20belt%20fashion%20photography%20elegant%20minimalist&size=600x800',
+    image: communityBeltDressImage,
     interactions: [
-      {
-        id: 'u11',
-        name: 'Momo',
-        avatar: String.fromCodePoint(0x1f469),
-        action: '评论',
-        postTitle: '一条腰带三种系法',
-        postExcerpt: '同一条腰带，正系、侧系、叠系可以直接改变视觉重心。',
-      },
-      {
-        id: 'u12',
-        name: '冉冉',
-        avatar: String.fromCodePoint(0x1f469),
-        action: '点赞',
-        postTitle: '旧裙焕新作战',
-        postExcerpt: '把压箱底 A 字裙配短上衣，腰线抬高后比例立刻修正。',
-      },
+      { id: 'u11', name: 'Momo', avatar: '👩', action: '评论', detailPostId: 'u11' },
+      { id: 'u12', name: '冉冉', avatar: '👩', action: '点赞', detailPostId: 'u12' },
     ],
   },
   {
     id: '2',
     author: '阿木',
-    avatar: String.fromCodePoint(0x1f468),
+    avatar: '👨',
     likes: 982,
     comments: 41,
     tag: '通勤叙事',
-    excerpt: '灰蓝 + 燕麦色，会议室与咖啡馆之间无缝切换。',
-    image: 'https://neeko-copilot.bytedance.net/api/text2image?prompt=professional%20workwear%20grey%20blue%20oatmeal%20color%20block%20fashion%20photography&size=600x800',
+    excerpt: '灰蓝 + 燕麦色，会议室与咖啡馆之间轻松切换。',
+    image: communityWorkwearImage,
     interactions: [
-      {
-        id: 'u21',
-        name: '阿北',
-        avatar: String.fromCodePoint(0x1f468),
-        action: '转发',
-        postTitle: '我的通勤胶囊衣橱',
-        postExcerpt: '5 件核心单品循环 10 天，保持专业感与舒适度平衡。',
-      },
-      {
-        id: 'u22',
-        name: 'Sia',
-        avatar: String.fromCodePoint(0x1f469),
-        action: '评论',
-        postTitle: '灰蓝配色不沉闷',
-        postExcerpt: '在灰蓝基础上加入一点金属配饰，会更有精神亮点。',
-      },
+      { id: 'u21', name: '阿北', avatar: '👨', action: '转发', detailPostId: 'u21' },
+      { id: 'u22', name: 'Sia', avatar: '👩', action: '评论', detailPostId: 'u22' },
     ],
   },
   {
     id: '3',
     author: 'Cici',
-    avatar: String.fromCodePoint(0x1f469),
+    avatar: '👩',
     likes: 2401,
     comments: 128,
     tag: '可持续',
     excerpt: '一季只添一件，其余全部来自衣橱重组。',
-    image: 'https://neeko-copilot.bytedance.net/api/text2image?prompt=sustainable%20fashion%20wardrobe%20capsule%20minimalist%20style%20fashion%20photography&size=600x800',
+    image: communitySustainableImage,
     interactions: [
-      {
-        id: 'u31',
-        name: 'Kiki',
-        avatar: String.fromCodePoint(0x1f469),
-        action: '点赞',
-        postTitle: '一年 12 件计划',
-        postExcerpt: '给每月新购设置上限，更多预算用于护理和修补旧衣。',
-      },
-      {
-        id: 'u32',
-        name: '石头',
-        avatar: String.fromCodePoint(0x1f468),
-        action: '评论',
-        postTitle: '可持续也可以很时髦',
-        postExcerpt: '关键是做单品复配矩阵，而不是盲目减少购买数量。',
-      },
+      { id: 'u31', name: 'Kiki', avatar: '👩', action: '点赞', detailPostId: 'u31' },
+      { id: 'u32', name: '石头', avatar: '👨', action: '评论', detailPostId: 'u32' },
     ],
   },
   {
     id: '4',
     author: '周周',
-    avatar: String.fromCodePoint(0x1f469),
+    avatar: '👩',
     likes: 756,
     comments: 33,
     tag: '盲盒周末',
     excerpt: '盲盒抽到的撞色袜成了全身点睛。',
-    image: 'https://neeko-copilot.bytedance.net/api/text2image?prompt=colorful%20socks%20fashion%20detail%20street%20style%20casual%20outfit&size=600x800',
+    image: communityColorSocksImage,
     interactions: [
-      {
-        id: 'u41',
-        name: '七七',
-        avatar: String.fromCodePoint(0x1f469),
-        action: '转发',
-        postTitle: '周末盲盒挑战回放',
-        postExcerpt: '随机单品容易出奇效，重点是控制全身颜色不超过三种。',
-      },
-      {
-        id: 'u42',
-        name: 'Yao',
-        avatar: String.fromCodePoint(0x1f468),
-        action: '评论',
-        postTitle: '撞色袜的安全区',
-        postExcerpt: '把袜子和包袋同色，撞色也能显得整体有秩序。',
-      },
+      { id: 'u41', name: '七七', avatar: '👩', action: '转发', detailPostId: 'u41' },
+      { id: 'u42', name: 'Yao', avatar: '👨', action: '评论', detailPostId: 'u42' },
     ],
   },
 ];
 
-const BOTTLES = [
-  {
-    id: 'b1',
-    icon: 'dress',
-    name: '碎花连衣裙',
-    status: '漂流中',
-    carbon: 2.1,
-    water: 480,
-    waste: 0.4,
-    image: 'https://neeko-copilot.bytedance.net/api/text2image?prompt=vintage%20floral%20midi%20dress%20fashion%20product%20photo%20elegant%20soft%20pink%20background&size=600x800',
-  },
-  {
-    id: 'b2',
-    icon: 'shoe',
-    name: '高跟鞋',
-    status: '已匹配',
-    carbon: 1.6,
-    water: 320,
-    waste: 0.3,
-    image: 'https://neeko-copilot.bytedance.net/api/text2image?prompt=elegant%20high%20heels%20pumps%20fashion%20product%20photo%20luxury%20minimalist%20background&size=600x800',
-  },
-  {
-    id: 'b3',
-    icon: 'scarf',
-    name: '丝巾',
-    status: '待认领',
-    carbon: 0.5,
-    water: 90,
-    waste: 0.1,
-    image: 'https://neeko-copilot.bytedance.net/api/text2image?prompt=silk%20scarf%20fashion%20accessory%20product%20photo%20elegant%20soft%20background&size=600x800',
-  },
-];
+const getDefaultHelpForm = (): HelpFormState => ({
+  title: '',
+  scene: '',
+  question: '',
+  tags: '',
+});
 
-const getBottleIcon = (iconType: string) => {
-  switch (iconType) {
-    case 'dress': return <DressIcon size={20} />;
-    case 'shoe': return <ShoeIcon size={20} />;
-    case 'scarf': return <ScarfIcon size={20} />;
-    default: return <DressIcon size={20} />;
-  }
-};
-
-export const CommunityPage: React.FC = () => {
+export const CommunityPage: React.FC<CommunityPageProps> = ({ onOpenPostDetail, onOpenBottleDetail }) => {
   const [activeTab, setActiveTab] = useState<Tab>('challenge');
   const [toast, setToast] = useState<string | null>(null);
-  const [interactionDetail, setInteractionDetail] = useState<{ user: InteractionUser; sourceTag: string } | null>(null);
-  const [bottleId, setBottleId] = useState<string | null>(null);
+  const [isHelpComposerOpen, setIsHelpComposerOpen] = useState(false);
+  const [selectedHelpRequest, setSelectedHelpRequest] = useState<HelpRequest | null>(null);
+  const [helpImage, setHelpImage] = useState('');
+  const [helpForm, setHelpForm] = useState<HelpFormState>(() => getDefaultHelpForm());
+  const [helpRequests, setHelpRequests] = useState<HelpRequest[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('xinyijian_help_requests') || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const helpFileInputRef = useRef<HTMLInputElement>(null);
 
   const show = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => setToast(null), 2400);
   };
 
-  const selectedBottle = BOTTLES.find((b) => b.id === bottleId);
+  const openPostDetail = (postId: string) => {
+    if (onOpenPostDetail) {
+      onOpenPostDetail(postId);
+      return;
+    }
+    window.dispatchEvent(new CustomEvent('navigate', { detail: { page: 'post-detail', detailId: postId } }));
+  };
 
+  const openBottleDetail = (bottleId: string) => {
+    if (onOpenBottleDetail) {
+      onOpenBottleDetail(bottleId);
+      return;
+    }
+    window.dispatchEvent(new CustomEvent('navigate', { detail: { page: 'bottle-detail', detailId: bottleId } }));
+  };
 
+  const openHelpDetail = () => {
+    window.dispatchEvent(new CustomEvent('navigate', { detail: { page: 'help-detail' } }));
+  };
+
+  const updateHelpForm = (key: keyof HelpFormState, value: string) => {
+    setHelpForm((form) => ({ ...form, [key]: value }));
+  };
+
+  const closeHelpComposer = () => {
+    setIsHelpComposerOpen(false);
+    setHelpImage('');
+    setHelpForm(getDefaultHelpForm());
+  };
+
+  const closeHelpRequestDetail = () => {
+    setSelectedHelpRequest(null);
+  };
+
+  const handleHelpImageSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      show('请选择图片文件');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') setHelpImage(reader.result);
+    };
+    reader.onerror = () => show('图片读取失败，请换一张试试');
+    reader.readAsDataURL(file);
+  };
+
+  const submitHelpRequest = () => {
+    const title = helpForm.title.trim();
+    const scene = helpForm.scene.trim();
+    const question = helpForm.question.trim();
+
+    if (!title) {
+      show('请填写求助标题');
+      return;
+    }
+
+    if (!question) {
+      show('请填写具体求助问题');
+      return;
+    }
+
+    const tags = helpForm.tags
+      .split(/[,，\s]+/)
+      .map((tag) => tag.trim())
+      .filter(Boolean)
+      .slice(0, 4);
+
+    const request: HelpRequest = {
+      id: `help_${Date.now()}`,
+      title,
+      scene: scene || '日常搭配',
+      question,
+      tags: tags.length ? tags : ['待应答'],
+      image: helpImage || createDetailImage({ title, subtitle: scene || '搭配求助', icon: '?' }),
+      status: '待应答',
+      createdAt: new Date().toISOString(),
+    };
+
+    const nextRequests = [request, ...helpRequests];
+    setHelpRequests(nextRequests);
+    localStorage.setItem('xinyijian_help_requests', JSON.stringify(nextRequests));
+    closeHelpComposer();
+    show('求助已发布，等待社区应答');
+  };
 
   return (
     <div className="community-page">
@@ -216,13 +252,11 @@ export const CommunityPage: React.FC = () => {
       </header>
 
       <div className="community-tabs" role="tablist">
-        {(
-          [
-            { id: 'challenge' as const, label: '灵感挑战' },
-            { id: 'bottle' as const, label: '衣物漂流' },
-            { id: 'help' as const, label: '搭配求助' },
-          ]
-        ).map((tab) => (
+        {[
+          { id: 'challenge' as const, label: '灵感挑战' },
+          { id: 'bottle' as const, label: '衣物漂流' },
+          { id: 'help' as const, label: '搭配求助' },
+        ].map((tab) => (
           <button
             key={tab.id}
             type="button"
@@ -238,11 +272,7 @@ export const CommunityPage: React.FC = () => {
 
       {activeTab === 'challenge' && (
         <>
-          <button
-            type="button"
-            className="challenge-card challenge-card--btn"
-            onClick={() => show('已打开挑战详情：规则与奖励可在活动页持续更新')}
-          >
+          <button type="button" className="challenge-card challenge-card--btn" onClick={() => openPostDetail('u11')}>
             <p className="challenge-eyebrow">本周主题</p>
             <h2>腰带魔法</h2>
             <p className="challenge-lead">用一条腰带重构轮廓与比例，让旧装产生新的建筑感。</p>
@@ -253,46 +283,43 @@ export const CommunityPage: React.FC = () => {
             </ul>
             <span className="join-btn join-btn--inline">了解详情</span>
           </button>
-          <button type="button" className="join-btn join-btn--full" onClick={() => show('已加入挑战 · 灵感队列已更新')}>
+          <button type="button" className="join-btn join-btn--full" onClick={() => openPostDetail('u12')}>
             立即参与
           </button>
 
           <h3 className="comm-section-title">热门分享</h3>
           <div className="post-grid">
-            {POSTS.map((p) => (
-              <article key={p.id} className="post-card">
-                <button type="button" className="post-card__main post-card--btn" onClick={() => window.dispatchEvent(new CustomEvent('navigate', { detail: { page: 'post-detail', detailId: p.id } }))}>
+            {POSTS.map((post) => (
+              <article key={post.id} className="post-card">
+                <button type="button" className="post-card__main post-card--btn" onClick={() => openPostDetail(post.id)}>
                   <div className="post-image">
-                    <img src={p.image} alt={p.excerpt} className="post-image__img" loading="lazy" />
+                    <img src={post.image} alt={post.excerpt} className="post-image__img" loading="lazy" />
                   </div>
-                  <div className="post-tag">{p.tag}</div>
+                  <div className="post-tag">{post.tag}</div>
                   <div className="post-info">
                     <div className="post-author">
-                      <span className="author-avatar">{p.avatar}</span>
-                      <span>{p.author}</span>
+                      <span className="author-avatar">{post.avatar}</span>
+                      <span>{post.author}</span>
                     </div>
                     <div className="post-stats">
-                      <span>
-                        <HeartIcon size={14} /> {p.likes}
-                      </span>
-                      <span>
-                        <MessageIcon size={14} /> {p.comments}
-                      </span>
+                      <span><HeartIcon size={14} /> {post.likes}</span>
+                      <span><MessageIcon size={14} /> {post.comments}</span>
                     </div>
+                    <p className="post-excerpt">{post.excerpt}</p>
+                    <span className="post-detail-link">点进帖子查看详情</span>
                   </div>
                 </button>
                 <div className="post-interactors">
-                  {p.interactions.map((user) => (
+                  {post.interactions.map((user) => (
                     <button
                       key={user.id}
                       type="button"
                       className="post-interactor-btn"
-                      onClick={() => setInteractionDetail({ user, sourceTag: p.tag })}
+                      onClick={() => openPostDetail(user.detailPostId)}
                     >
                       <span className="author-avatar">{user.avatar}</span>
-                      <span>
-                        {user.name} · {user.action}
-                      </span>
+                      <span>{user.name} · {user.action}</span>
+                      <small>详情</small>
                     </button>
                   ))}
                 </div>
@@ -304,11 +331,7 @@ export const CommunityPage: React.FC = () => {
 
       {activeTab === 'bottle' && (
         <div className="bottle-panel">
-          <button
-            type="button"
-            className="bottle-panel__head bottle-panel__head--btn"
-            onClick={() => show('累计减碳数据来自你参与的每一次漂流匹配（演示）')}
-          >
+          <button type="button" className="bottle-panel__head bottle-panel__head--btn" onClick={() => show('累计减碳数据来自每一次漂流匹配')}>
             <div className="bottle-panel__head-text">
               <h3>衣物漂流瓶</h3>
               <p className="bottle-lead">闲置流转替代丢弃，每一次匹配都在量化环境收益。</p>
@@ -316,28 +339,20 @@ export const CommunityPage: React.FC = () => {
             <span className="eco-pill">累计减碳 12.4 kg</span>
           </button>
           <div className="bottle-list">
-            {BOTTLES.map((b) => (
-              <button key={b.id} type="button" className="bottle-card bottle-card--btn" onClick={() => setBottleId(b.id)}>
-                <div className="bottle-card__icon">{getBottleIcon(b.icon)}</div>
+            {COMMUNITY_BOTTLES.map((bottle) => (
+              <button key={bottle.id} type="button" className="bottle-card bottle-card--btn" onClick={() => openBottleDetail(bottle.id)}>
+                <div className="bottle-card__icon">
+                  <img src={bottle.image} alt={bottle.name} />
+                </div>
                 <div className="bottle-card__body">
-                  <h4>{b.name}</h4>
-                  <span className={`bottle-status bottle-status--${b.status === '已匹配' ? 'ok' : 'float'}`}>
-                    {b.status}
-                  </span>
+                  <h4>{bottle.name}</h4>
+                  <span className={`bottle-status bottle-status--${bottle.status === '已匹配' ? 'ok' : 'float'}`}>{bottle.status}</span>
                   <dl className="bottle-metrics">
-                    <div>
-                      <dt>减碳</dt>
-                      <dd>{b.carbon} kg</dd>
-                    </div>
-                    <div>
-                      <dt>节水</dt>
-                      <dd>{b.water} L</dd>
-                    </div>
-                    <div>
-                      <dt>减废</dt>
-                      <dd>{b.waste} kg</dd>
-                    </div>
+                    <div><dt>减碳</dt><dd>{bottle.carbon} kg</dd></div>
+                    <div><dt>节水</dt><dd>{bottle.water} L</dd></div>
+                    <div><dt>减废</dt><dd>{bottle.waste} kg</dd></div>
                   </dl>
+                  <span className="bottle-detail-link">查看漂流详情</span>
                 </div>
               </button>
             ))}
@@ -350,91 +365,143 @@ export const CommunityPage: React.FC = () => {
           <div className="help-card">
             <h3>搭配求助区</h3>
             <p>上传单品照片与场合标签，由认证搭配师与社区达人共同应答，形成可执行的方案卡片。</p>
-            <button type="button" className="ask-help-btn" onClick={() => show('已为你预留发布位 · 即将开放上传')}>
+            <button type="button" className="ask-help-btn" onClick={() => setIsHelpComposerOpen(true)}>
               发布求助
             </button>
             <div className="help-actions">
-              <button type="button" className="help-link" onClick={() => show('已展示「通勤」筛选下的公开求助')}>
-                浏览公开求助
-              </button>
-              <button type="button" className="help-link" onClick={() => show('达人应答通知已开启（演示）')}>
-                成为应答达人
-              </button>
+              <button type="button" className="help-link" onClick={openHelpDetail}>浏览公开求助</button>
+              <button type="button" className="help-link" onClick={() => show('达人应答通知已开启')}>成为应答达人</button>
             </div>
           </div>
+
+          {helpRequests.length > 0 && (
+            <section className="help-my-requests" aria-label="我发布的求助">
+              <div className="help-my-requests__head">
+                <h3>我发布的求助</h3>
+                <span>{helpRequests.length} 条</span>
+              </div>
+              {helpRequests.map((request) => (
+                <button
+                  key={request.id}
+                  type="button"
+                  className="help-request-card help-request-card--button"
+                  onClick={() => setSelectedHelpRequest(request)}
+                >
+                  <img src={request.image} alt={request.title} />
+                  <div>
+                    <div className="help-request-card__top">
+                      <h4>{request.title}</h4>
+                      <span>{request.status}</span>
+                    </div>
+                    <p>{request.question}</p>
+                    <div className="help-request-card__meta">
+                      <strong>{request.scene}</strong>
+                      {request.tags.map((tag) => <em key={tag}>{tag}</em>)}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </section>
+          )}
+
           <p className="help-foot">云端众创 · 回复可被收录进你的「灵感手册」</p>
         </div>
       )}
 
-      {selectedBottle && (
-        <div className="comm-sheet-overlay" role="presentation" onClick={() => setBottleId(null)}>
-          <div className="comm-sheet" role="dialog" onClick={(e) => e.stopPropagation()}>
-            <div className="comm-sheet__grab" />
-            <h2 className="comm-sheet__title">
-              {selectedBottle.icon} {selectedBottle.name}
-            </h2>
-            <p className="comm-sheet__excerpt">状态：{selectedBottle.status}。环境贡献为估算值，成交后更新。</p>
-            <div className="comm-sheet__actions">
-              {selectedBottle.status === '待认领' && (
-                <button
-                  type="button"
-                  className="comm-sheet__btn comm-sheet__btn--primary"
-                  onClick={() => {
-                    setBottleId(null);
-                    show('认领请求已发送（演示）');
-                  }}
-                >
-                  认领漂流瓶
-                </button>
-              )}
-              {selectedBottle.status === '漂流中' && (
-                <button
-                  type="button"
-                  className="comm-sheet__btn comm-sheet__btn--primary"
-                  onClick={() => {
-                    setBottleId(null);
-                    show('已发起匹配，系统将为你寻找同城接收方（演示）');
-                  }}
-                >
-                  发起匹配
-                </button>
-              )}
-              {selectedBottle.status === '已匹配' && (
-                <button type="button" className="comm-sheet__btn comm-sheet__btn--primary" onClick={() => setBottleId(null)}>
-                  查看物流（演示）
-                </button>
-              )}
-              <button type="button" className="comm-sheet__btn" onClick={() => setBottleId(null)}>
-                关闭
-              </button>
+      {isHelpComposerOpen && (
+        <div className="help-composer-overlay" role="presentation" onClick={closeHelpComposer}>
+          <section className="help-composer" role="dialog" aria-modal="true" onClick={(event) => event.stopPropagation()}>
+            <div className="help-composer__grab" />
+            <header className="help-composer__head">
+              <div>
+                <p>发布求助</p>
+                <h2>让大家帮你搭</h2>
+              </div>
+              <button type="button" onClick={closeHelpComposer}>关闭</button>
+            </header>
+
+            <button type="button" className="help-upload-box" onClick={() => helpFileInputRef.current?.click()}>
+              {helpImage ? <img src={helpImage} alt="求助图片预览" /> : <span>上传单品照片</span>}
+            </button>
+
+            <div className="help-form-grid">
+              <label className="help-form-field">
+                <span>求助标题</span>
+                <input value={helpForm.title} onChange={(event) => updateHelpForm('title', event.target.value)} placeholder="例如：灰蓝外套怎么搭" />
+              </label>
+              <label className="help-form-field">
+                <span>场景</span>
+                <input value={helpForm.scene} onChange={(event) => updateHelpForm('scene', event.target.value)} placeholder="通勤 / 周末 / 约会" />
+              </label>
+              <label className="help-form-field help-form-field--full">
+                <span>具体问题</span>
+                <textarea value={helpForm.question} onChange={(event) => updateHelpForm('question', event.target.value)} placeholder="说明你卡住的地方，比如颜色、比例、鞋包选择..." rows={4} />
+              </label>
+              <label className="help-form-field help-form-field--full">
+                <span>标签</span>
+                <input value={helpForm.tags} onChange={(event) => updateHelpForm('tags', event.target.value)} placeholder="用逗号分隔，例如：通勤, 灰蓝, 外套" />
+              </label>
             </div>
-          </div>
+
+            <div className="help-composer__actions">
+              <button type="button" className="help-composer__secondary" onClick={closeHelpComposer}>取消</button>
+              <button type="button" className="help-composer__primary" onClick={submitHelpRequest}>发布求助</button>
+            </div>
+
+            <input ref={helpFileInputRef} type="file" accept="image/*" className="help-file-input" onChange={handleHelpImageSelected} />
+          </section>
         </div>
       )}
 
-      {interactionDetail && (
-        <div className="comm-sheet-overlay" role="presentation" onClick={() => setInteractionDetail(null)}>
-          <div className="comm-sheet" role="dialog" onClick={(e) => e.stopPropagation()}>
-            <div className="comm-sheet__grab" />
-            <h2 className="comm-sheet__title">
-              {interactionDetail.user.name} · {interactionDetail.user.action}
-            </h2>
-            <p className="comm-sheet__meta">来源话题：{interactionDetail.sourceTag}</p>
-            <p className="comm-sheet__excerpt">{interactionDetail.user.postTitle}</p>
-            <p className="comm-sheet__excerpt">{interactionDetail.user.postExcerpt}</p>
-            <div className="comm-sheet__actions">
-              <button
-                type="button"
-                className="comm-sheet__btn comm-sheet__btn--primary"
-                onClick={() => show(`已打开 ${interactionDetail.user.name} 的发布详情（演示）`)}
-              >
-                查看完整发布
-              </button>
-              <button type="button" className="comm-sheet__btn" onClick={() => setInteractionDetail(null)}>
-                关闭
-              </button>
+      {selectedHelpRequest && (
+        <div className="help-detail-overlay" role="presentation" onClick={closeHelpRequestDetail}>
+          <section
+            className="help-request-detail"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="help-request-detail-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="help-composer__grab" />
+            <header className="help-composer__head">
+              <div>
+                <p>我的求助帖</p>
+                <h2 id="help-request-detail-title">{selectedHelpRequest.title}</h2>
+              </div>
+              <button type="button" onClick={closeHelpRequestDetail}>关闭</button>
+            </header>
+
+            <img className="help-request-detail__image" src={selectedHelpRequest.image} alt={selectedHelpRequest.title} />
+
+            <div className="help-request-detail__status">
+              <span>{selectedHelpRequest.status}</span>
+              <strong>{new Date(selectedHelpRequest.createdAt).toLocaleDateString('zh-CN')}</strong>
             </div>
-          </div>
+
+            <section className="help-request-detail__card">
+              <h3>求助问题</h3>
+              <p>{selectedHelpRequest.question}</p>
+            </section>
+
+            <section className="help-request-detail__card">
+              <h3>场景与标签</h3>
+              <div className="help-request-detail__tags">
+                <span>{selectedHelpRequest.scene}</span>
+                {selectedHelpRequest.tags.map((tag) => (
+                  <span key={tag}>{tag}</span>
+                ))}
+              </div>
+            </section>
+
+            <section className="help-request-detail__card">
+              <h3>应答进度</h3>
+              <div className="help-request-progress">
+                <div className="is-done"><span />已发布到搭配求助区</div>
+                <div><span />等待社区达人给出方案</div>
+                <div><span />收录为可执行搭配卡片</div>
+              </div>
+            </section>
+          </section>
         </div>
       )}
 
@@ -442,4 +509,3 @@ export const CommunityPage: React.FC = () => {
     </div>
   );
 };
-

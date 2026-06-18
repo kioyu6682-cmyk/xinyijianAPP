@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { OFFLINE_MODE } from '../config/offlineMode';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabaseClient';
 import './CommentList.css';
@@ -18,58 +19,91 @@ interface Comment {
 
 interface CommentListProps {
   postId: string;
-  onRefresh?: () => void;
 }
+
+const COMMENTS_KEY = 'xinyijian_comments';
+const LIKED_COMMENTS_KEY = 'xinyijian_liked_comments';
+
+const readStoredArray = <T,>(key: string): T[] => {
+  try {
+    return JSON.parse(localStorage.getItem(key) || '[]');
+  } catch {
+    return [];
+  }
+};
+
+const writeStoredArray = <T,>(key: string, value: T[]) => {
+  localStorage.setItem(key, JSON.stringify(value));
+};
+
+const withTimeout = async <T,>(promise: Promise<T>, timeout = 1800): Promise<T> => {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) => window.setTimeout(() => reject(new Error('request timeout')), timeout)),
+  ]);
+};
+
+const normalizeComment = (item: any): Comment => ({
+  id: item.id,
+  post_id: item.post_id,
+  user_id: item.user_id,
+  content: item.content,
+  likes: item.likes ?? 0,
+  created_at: item.created_at,
+  user: item.user || item.users || { nickname: '匿名用户', avatar_emoji: '👤' },
+});
 
 export const CommentList: React.FC<CommentListProps> = ({ postId }) => {
   const { user } = useAuth();
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [likedCommentIds, setLikedCommentIds] = useState<string[]>(() => readStoredArray<string>(LIKED_COMMENTS_KEY));
 
   useEffect(() => {
-    loadComments();
-  }, [postId]);
+    let active = true;
 
-  const loadComments = async () => {
-    setLoading(true);
-    const allComments: Comment[] = [];
+    const loadComments = async () => {
+      setLoading(true);
+      const localComments = readStoredArray<Comment>(COMMENTS_KEY)
+        .filter((comment) => comment.post_id === postId)
+        .map(normalizeComment);
+      const allComments: Comment[] = [...localComments];
 
-    try {
-      // 从服务器加载评论
-      const { data, error } = await supabase
-        .from('comments')
-        .select('*, users(nickname, avatar_emoji)')
-        .eq('post_id', postId)
-        .order('created_at', { ascending: false });
+      if (!OFFLINE_MODE) {
+        try {
+          const result = await withTimeout(
+            Promise.resolve(
+              supabase
+              .from('comments')
+              .select('*, users(nickname, avatar_emoji)')
+              .eq('post_id', postId)
+              .order('created_at', { ascending: false }),
+            ),
+          );
 
-      if (!error && data) {
-        allComments.push(...data.map((item: any) => ({
-          ...item,
-          user: item.users || { nickname: '匿名用户', avatar_emoji: '👤' }
-        })));
+          if (!result.error && result.data) {
+            allComments.push(...result.data.map(normalizeComment));
+          }
+        } catch {
+          // Keep local comments usable when the network or Supabase is slow.
+        }
       }
-    } catch (err) {
-      console.warn('加载服务器评论失败:', err);
-    }
 
-    try {
-      // 从本地存储加载评论
-      const localComments = JSON.parse(localStorage.getItem('xinyijian_comments') || '[]');
-      const postLocalComments = localComments.filter((c: Comment) => c.post_id === postId);
-      allComments.push(...postLocalComments);
-    } catch (localErr) {
-      console.warn('加载本地评论失败:', localErr);
-    }
+      const uniqueComments = allComments
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        .filter((comment, index, list) => index === list.findIndex((item) => item.id === comment.id));
 
-    // 按时间排序，去重
-    allComments.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-    const uniqueComments = allComments.filter((c, index, self) => 
-      index === self.findIndex(other => other.id === c.id)
-    );
+      if (active) {
+        setComments(uniqueComments);
+        setLoading(false);
+      }
+    };
 
-    setComments(uniqueComments);
-    setLoading(false);
-  };
+    loadComments();
+    return () => {
+      active = false;
+    };
+  }, [postId]);
 
   const handleLike = async (commentId: string) => {
     if (!user) {
@@ -77,30 +111,45 @@ export const CommentList: React.FC<CommentListProps> = ({ postId }) => {
       return;
     }
 
-    const comment = comments.find(c => c.id === commentId);
-    if (!comment) return;
+    const alreadyLiked = likedCommentIds.includes(commentId);
+    const delta = alreadyLiked ? -1 : 1;
+    const nextLikedIds = alreadyLiked
+      ? likedCommentIds.filter((id) => id !== commentId)
+      : [...likedCommentIds, commentId];
 
-    try {
-      const { error } = await supabase
-        .from('comments')
-        .update({ likes: comment.likes + 1 })
-        .eq('id', commentId);
+    setLikedCommentIds(nextLikedIds);
+    writeStoredArray(LIKED_COMMENTS_KEY, nextLikedIds);
 
-      if (!error) {
-        setComments(prev => prev.map(c => 
-          c.id === commentId ? { ...c, likes: c.likes + 1 } : c
-        ));
+    setComments((current) =>
+      current.map((comment) =>
+        comment.id === commentId ? { ...comment, likes: Math.max(0, comment.likes + delta) } : comment,
+      ),
+    );
+
+    const storedComments = readStoredArray<Comment>(COMMENTS_KEY);
+    const nextStoredComments = storedComments.map((comment) =>
+      comment.id === commentId ? { ...comment, likes: Math.max(0, (comment.likes ?? 0) + delta) } : comment,
+    );
+    writeStoredArray(COMMENTS_KEY, nextStoredComments);
+
+    if (!OFFLINE_MODE && !commentId.startsWith('local_')) {
+      const target = comments.find((comment) => comment.id === commentId);
+      if (target) {
+        try {
+          await supabase
+            .from('comments')
+            .update({ likes: Math.max(0, target.likes + delta) })
+            .eq('id', commentId);
+        } catch {
+          // The optimistic local state is kept so the UI remains responsive.
+        }
       }
-    } catch (err) {
-      console.error('点赞失败:', err);
     }
   };
 
   const formatTime = (dateString: string) => {
     const date = new Date(dateString);
-    const now = new Date();
-    const diff = now.getTime() - date.getTime();
-    
+    const diff = Date.now() - date.getTime();
     const minutes = Math.floor(diff / 60000);
     const hours = Math.floor(diff / 3600000);
     const days = Math.floor(diff / 86400000);
@@ -109,14 +158,13 @@ export const CommentList: React.FC<CommentListProps> = ({ postId }) => {
     if (minutes < 60) return `${minutes}分钟前`;
     if (hours < 24) return `${hours}小时前`;
     if (days < 30) return `${days}天前`;
-    
     return date.toLocaleDateString('zh-CN');
   };
 
   if (loading) {
     return (
       <div className="comment-list">
-        <div className="loading">加载中...</div>
+        <div className="loading">正在加载评论...</div>
       </div>
     );
   }
@@ -128,29 +176,32 @@ export const CommentList: React.FC<CommentListProps> = ({ postId }) => {
           <span>暂无评论，快来发表第一条评论吧！</span>
         </div>
       ) : (
-        comments.map(comment => (
-          <div key={comment.id} className="comment-item">
-            <div className="comment-avatar">
-              {comment.user?.avatar_emoji || '👤'}
-            </div>
-            <div className="comment-content">
-              <div className="comment-header">
-                <span className="comment-author">{comment.user?.nickname || '匿名用户'}</span>
-                <span className="comment-time">{formatTime(comment.created_at)}</span>
+        comments.map((comment) => {
+          const liked = likedCommentIds.includes(comment.id);
+
+          return (
+            <div key={comment.id} className="comment-item">
+              <div className="comment-avatar">{comment.user?.avatar_emoji || '👤'}</div>
+              <div className="comment-content">
+                <div className="comment-header">
+                  <span className="comment-author">{comment.user?.nickname || '匿名用户'}</span>
+                  <span className="comment-time">{formatTime(comment.created_at)}</span>
+                </div>
+                <p className="comment-text">{comment.content}</p>
+                <div className="comment-footer">
+                  <button
+                    type="button"
+                    className={`like-btn ${liked ? 'is-liked' : ''}`}
+                    onClick={() => handleLike(comment.id)}
+                  >
+                    <span className="like-icon">♥</span>
+                    <span className="like-count">{comment.likes}</span>
+                  </button>
+                </div>
               </div>
-              <p className="comment-text">{comment.content}</p>
-              <div className="comment-footer">
-                <button 
-                  className="like-btn"
-                  onClick={() => handleLike(comment.id)}
-                >
-                  <span className="like-icon">❤️</span>
-                  <span className="like-count">{comment.likes}</span>
-                </button>
-              </div>
             </div>
-          </div>
-        ))
+          );
+        })
       )}
     </div>
   );

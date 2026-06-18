@@ -178,6 +178,41 @@
   font-size: 0.95rem;
 }
 
+.closet-summary {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin: 0.25rem 0 1rem;
+}
+
+.closet-summary__stat {
+  min-width: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.1);
+  padding: 0.75rem 0.45rem;
+  text-align: center;
+  backdrop-filter: blur(10px);
+}
+
+.closet-summary__stat strong {
+  display: block;
+  font-size: 1.35rem;
+  line-height: 1;
+  margin-bottom: 0.35rem;
+  color: #fff;
+}
+
+.closet-summary__stat span {
+  display: block;
+  font-size: 0.68rem;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.78);
+  white-space: nowrap;
+}
+
 .action-buttons {
   display: flex;
   gap: 0.65rem;

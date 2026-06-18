@@ -8,14 +8,14 @@
 .loading {
   text-align: center;
   padding: 20px;
-  color: var(--xy-text-secondary);
+  color: var(--xy-ink-muted);
   font-size: 14px;
 }
 
 .empty-state {
   text-align: center;
   padding: 30px;
-  color: var(--xy-text-secondary);
+  color: var(--xy-ink-muted);
   font-size: 14px;
 }
 
@@ -34,7 +34,7 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--xy-bg-secondary);
+  background: var(--xy-bg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -56,17 +56,17 @@
 
 .comment-author {
   font-weight: 600;
-  color: var(--xy-text-primary);
+  color: var(--xy-ink);
   font-size: 14px;
 }
 
 .comment-time {
   font-size: 12px;
-  color: var(--xy-text-secondary);
+  color: var(--xy-ink-muted);
 }
 
 .comment-text {
-  color: var(--xy-text-primary);
+  color: var(--xy-ink);
   font-size: 15px;
   line-height: 1.6;
   margin: 0;
@@ -81,18 +81,21 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  background: none;
-  border: none;
+  background: var(--xy-surface);
+  border: 1px solid var(--xy-line);
   cursor: pointer;
   padding: 6px 12px;
   border-radius: 16px;
   transition: all 0.3s ease;
-  color: var(--xy-text-secondary);
+  color: var(--xy-ink-muted);
+  font-family: var(--xy-font);
 }
 
-.like-btn:hover {
+.like-btn:hover,
+.like-btn.is-liked {
   background: var(--xy-pink-50);
   color: var(--xy-pink-500);
+  border-color: var(--xy-pink-300);
 }
 
 .like-icon {

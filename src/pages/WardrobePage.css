@@ -248,6 +248,23 @@
   font-size: 0.85rem;
 }
 
+.row-delete-btn {
+  flex-shrink: 0;
+  border: 1px solid rgba(210, 62, 62, 0.18);
+  border-radius: 999px;
+  background: #fff6f7;
+  color: #c43f4b;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 0.25rem 0.55rem;
+  cursor: pointer;
+}
+
+.row-delete-btn:hover {
+  background: #ffe9ec;
+  border-color: rgba(210, 62, 62, 0.35);
+}
+
 .value-rank {
   font-size: 0.75rem;
   font-weight: 700;
@@ -373,4 +390,3 @@
   color: var(--xy-surface);
   border-color: var(--xy-ink);
 }
-

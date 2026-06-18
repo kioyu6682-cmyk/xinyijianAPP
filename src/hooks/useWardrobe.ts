@@ -232,6 +232,11 @@ export function useWardrobe() {
     // 离线模式：直接使用预定义的离线数据
     if (OFFLINE_MODE) {
       console.log('使用离线模式');
+      if (localStorage.getItem('wardrobe_items')) {
+        loadLocalData();
+        setIsLoading(false);
+        return;
+      }
       setItems(OFFLINE_CLOTHING_ITEMS as ClothingItem[]);
       localStorage.setItem('wardrobe_items', JSON.stringify(OFFLINE_CLOTHING_ITEMS));
       setIsLoading(false);
@@ -306,20 +311,32 @@ export function useWardrobe() {
     }).length,
   }), [items]);
 
-  const addItem = useCallback(async (item: Omit<ClothingItem, 'id' | 'createdAt' | 'updatedAt'>) => {
-    if (!user) return;
-
+  const addItem = useCallback(async (item: Omit<ClothingItem, 'id' | 'createdAt' | 'updatedAt' | 'userId'>) => {
     const now = new Date();
+    const userId = user?.id ?? 'local-demo-user';
     const newItem: ClothingItem = {
       ...item,
       id: `local_${Date.now()}`,
       createdAt: now,
       updatedAt: now,
-      userId: user.id
+      userId
     };
 
+    const saveLocalItem = () => {
+      setItems(prev => {
+        const next = [newItem, ...prev];
+        localStorage.setItem('wardrobe_items', JSON.stringify(next));
+        return next;
+      });
+    };
+
+    if (!user || OFFLINE_MODE) {
+      saveLocalItem();
+      return newItem;
+    }
+
     const data = await supabaseWrapper.insert('clothing_items', {
-      user_id: user.id,
+      user_id: userId,
       name: item.name,
       category: item.category,
       sub_category: item.subCategory,
@@ -380,16 +397,15 @@ export function useWardrobe() {
         sustainability: (itemData.sustainability as SustainabilityInfo) || { isRecycled: false },
         createdAt: new Date(String(itemData.created_at)),
         updatedAt: new Date(String(itemData.updated_at)),
-        userId: user.id
+        userId
       };
       setItems(prev => [serverItem, ...prev]);
-      return;
+      return serverItem;
     }
 
     // 本地回退
-    setItems(prev => [newItem, ...prev]);
-    const cachedItems = [...items, newItem];
-    localStorage.setItem('wardrobe_items', JSON.stringify(cachedItems));
+    saveLocalItem();
+    return newItem;
   }, [user, items]);
 
   const toggleFavorite = useCallback(async (id: string) => {
@@ -426,6 +442,44 @@ export function useWardrobe() {
     ));
     const updatedItems = items.map(i => i.id === id ? { ...i, isFavorite: newFavorite, updatedAt: now } : i);
     localStorage.setItem('wardrobe_items', JSON.stringify(updatedItems));
+  }, [items, user]);
+
+  const deleteItem = useCallback(async (id: string) => {
+    const item = items.find(item => item.id === id);
+    if (!item) return false;
+
+    const saveLocalDelete = () => {
+      setItems(prev => {
+        const next = prev.filter(item => item.id !== id);
+        localStorage.setItem('wardrobe_items', JSON.stringify(next));
+        return next;
+      });
+    };
+
+    if (!user || OFFLINE_MODE || id.startsWith('local_')) {
+      saveLocalDelete();
+      return true;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('clothing_items')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', user.id);
+
+      if (!error) {
+        saveLocalDelete();
+        return true;
+      }
+
+      console.warn('删除单品失败，使用本地删除:', error);
+    } catch (err) {
+      console.warn('删除单品失败，使用本地删除:', err);
+    }
+
+    saveLocalDelete();
+    return true;
   }, [items, user]);
 
   const incrementWearCount = useCallback(async (id: string) => {
@@ -491,6 +545,7 @@ export function useWardrobe() {
     setSelectedCategory,
     stats,
     addItem,
+    deleteItem,
     toggleFavorite,
     incrementWearCount,
     isLoading,

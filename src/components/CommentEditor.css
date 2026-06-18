@@ -23,8 +23,8 @@
   resize: none;
   font-size: 15px;
   font-family: inherit;
-  color: var(--xy-text-primary);
-  background: var(--xy-bg-secondary);
+  color: var(--xy-ink);
+  background: var(--xy-surface);
   transition: all 0.3s ease;
   box-sizing: border-box;
 }
@@ -36,10 +36,44 @@
 }
 
 .comment-input::placeholder {
-  color: var(--xy-text-secondary);
+  color: var(--xy-ink-subtle);
 }
 
 .comment-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.comment-suggestions {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.comment-suggestions::-webkit-scrollbar {
+  display: none;
+}
+
+.comment-suggestion {
+  flex: 0 0 auto;
+  border: 1px solid var(--xy-line);
+  border-radius: 999px;
+  background: var(--xy-bg);
+  color: var(--xy-ink-muted);
+  font-family: var(--xy-font);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 11px;
+  cursor: pointer;
+}
+
+.comment-suggestion:active {
+  transform: scale(0.96);
+}
+
+.comment-suggestion:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
@@ -49,7 +83,7 @@
   right: 12px;
   bottom: 12px;
   font-size: 12px;
-  color: var(--xy-text-secondary);
+  color: var(--xy-ink-muted);
 }
 
 .comment-actions {
@@ -58,8 +92,9 @@
 }
 
 .submit-btn {
+  min-width: 120px;
   padding: 10px 24px;
-  background: var(--xy-pink-500);
+  background: var(--xy-accent);
   color: white;
   border: none;
   border-radius: 20px;
@@ -79,7 +114,8 @@
 }
 
 .submit-btn:disabled {
-  background: var(--xy-gray-300);
+  background: #f2d5dc;
+  color: rgba(61, 61, 66, 0.48);
   cursor: not-allowed;
 }
 
@@ -89,18 +125,18 @@
   justify-content: center;
   gap: 12px;
   padding: 20px;
-  background: var(--xy-bg-secondary);
+  background: var(--xy-bg);
   border-radius: 12px;
 }
 
 .login-prompt span {
-  color: var(--xy-text-secondary);
+  color: var(--xy-ink-muted);
   font-size: 14px;
 }
 
 .login-btn {
   padding: 8px 16px;
-  background: var(--xy-pink-500);
+  background: var(--xy-accent);
   color: white;
   border: none;
   border-radius: 16px;
@@ -124,13 +160,13 @@
 }
 
 .message.success {
-  background: var(--xy-green-50);
-  color: var(--xy-green-600);
+  background: rgba(45, 106, 79, 0.12);
+  color: #2d6a4f;
 }
 
 .message.error {
-  background: var(--xy-red-50);
-  color: var(--xy-red-600);
+  background: rgba(229, 112, 130, 0.14);
+  color: var(--xy-pink-700);
 }
 
 @keyframes fadeIn {

@@ -2,6 +2,9 @@ import React from 'react';
 import { useWardrobeContext } from '../context/WardrobeContext';
 import { BackIcon, HeartIcon } from '../components/Icons';
 import { formatPrice, daysBetween } from '../utils';
+import { createItemImage } from '../utils/detailImages';
+import { getWardrobeItemImage } from '../utils/wardrobeImages';
+import clothingWhiteBlouseImage from '../assets/detail-images/clothing-white-blouse.png';
 import './ClothingDetailPage.css';
 
 interface Props {
@@ -23,7 +26,7 @@ const FIT_LABEL: Record<string, string> = {
 };
 
 export const ClothingDetailPage: React.FC<Props> = ({ itemId, onBack }) => {
-  const { items, toggleFavorite } = useWardrobeContext();
+  const { items, toggleFavorite, deleteItem } = useWardrobeContext();
   const item = items.find(i => i.id === itemId);
 
   if (!item) {
@@ -36,6 +39,23 @@ export const ClothingDetailPage: React.FC<Props> = ({ itemId, onBack }) => {
       </div>
     );
   }
+
+  const categoryLabel = CAT_LABEL[item.category] || item.category;
+  const generatedFallbackImage = item.category === 'tops'
+    ? clothingWhiteBlouseImage
+    : createItemImage(item.name, categoryLabel, item.colors?.[0]);
+  const heroImage = getWardrobeItemImage(item) || generatedFallbackImage;
+
+  const handleDelete = async () => {
+    const confirmed = window.confirm(`确定要删除「${item.name}」吗？删除后会从智能衣橱移除。`);
+    if (!confirmed) return;
+
+    const ok = await deleteItem(item.id);
+    window.dispatchEvent(new CustomEvent('app-toast', {
+      detail: { message: ok ? `${item.name} 已删除` : '删除失败，请再试一次' },
+    }));
+    if (ok) onBack();
+  };
 
   return (
     <div className="clothing-detail-page">
@@ -56,11 +76,39 @@ export const ClothingDetailPage: React.FC<Props> = ({ itemId, onBack }) => {
 
       <div className="detail-hero-section">
         <div className="detail-hero-inner">
-          <img src={item.thumbnail} alt={item.name} className="detail-hero-image" />
+          <img
+            src={heroImage}
+            alt={item.name}
+            className="detail-hero-image"
+            onError={(event) => {
+              event.currentTarget.src = generatedFallbackImage;
+            }}
+          />
         </div>
         <h1 className="detail-hero-name">{item.name}</h1>
-        <p className="detail-hero-sub">{CAT_LABEL[item.category] || item.category} · {item.subCategory}</p>
+        <p className="detail-hero-sub">{categoryLabel} · {item.subCategory}</p>
       </div>
+
+      <section className="detail-section">
+        <h2 className="detail-section-title">单品图片</h2>
+        <div className="detail-image-gallery">
+          {[
+            heroImage,
+            ...(item.images || []).filter((image) => image !== heroImage),
+          ].slice(0, 3).map((image, index) => (
+            <img
+              key={`${image}-${index}`}
+              src={image}
+              alt={`${item.name} 图片 ${index + 1}`}
+              className="detail-gallery-image"
+              loading="lazy"
+              onError={(event) => {
+                event.currentTarget.src = generatedFallbackImage;
+              }}
+            />
+          ))}
+        </div>
+      </section>
 
       <div className="detail-stats-row">
         <div className="detail-stat">
@@ -158,6 +206,7 @@ export const ClothingDetailPage: React.FC<Props> = ({ itemId, onBack }) => {
           用这件去搭配
         </button>
         <button className="btn-secondary" onClick={onBack}>返回</button>
+        <button className="btn-danger" onClick={handleDelete}>删除这件衣物</button>
       </div>
     </div>
   );

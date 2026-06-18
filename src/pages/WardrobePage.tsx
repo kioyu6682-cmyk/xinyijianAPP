@@ -3,6 +3,7 @@ import type { ClothingCategory } from '../types';
 import { ClothesGrid } from '../components/ClothesGrid';
 import { useWardrobeContext } from '../context/WardrobeContext';
 import { formatPrice, daysBetween } from '../utils';
+import { getWardrobeItemImage } from '../utils/wardrobeImages';
 import './WardrobePage.css';
 
 type ViewMode = 'grid' | 'timeline' | 'value';
@@ -26,9 +27,20 @@ export const WardrobePage: React.FC = () => {
     setSelectedCategory,
     stats,
     toggleFavorite,
+    deleteItem,
     isLoading,
   } = useWardrobeContext();
   const [view, setView] = useState<ViewMode>('grid');
+
+  const handleDeleteItem = async (item: { id: string; name: string }) => {
+    const confirmed = window.confirm(`确定要删除「${item.name}」吗？删除后会从智能衣橱移除。`);
+    if (!confirmed) return;
+
+    const ok = await deleteItem(item.id);
+    window.dispatchEvent(new CustomEvent('app-toast', {
+      detail: { message: ok ? `${item.name} 已删除` : '删除失败，请再试一次' },
+    }));
+  };
 
   const sortedTimeline = useMemo(
     () =>
@@ -136,6 +148,7 @@ export const WardrobePage: React.FC = () => {
           items={filteredItems}
           onItemClick={(item) => window.dispatchEvent(new CustomEvent('navigate', { detail: { page: 'clothing-detail', detailId: item.id } }))}
           onToggleFavorite={toggleFavorite}
+          onDeleteItem={handleDeleteItem}
         />
       )}
 
@@ -144,7 +157,7 @@ export const WardrobePage: React.FC = () => {
           {sortedTimeline.map((item) => (
             <li key={item.id}>
               <button type="button" className="timeline-row" onClick={() => window.dispatchEvent(new CustomEvent('navigate', { detail: { page: 'clothing-detail', detailId: item.id } }))}>
-                <img src={item.thumbnail} alt={item.name} className="timeline-thumb" />
+                <img src={getWardrobeItemImage(item)} alt={item.name} className="timeline-thumb" />
                 <div className="timeline-body">
                   <div className="timeline-name">{item.name}</div>
                   <div className="timeline-meta">
@@ -153,6 +166,24 @@ export const WardrobePage: React.FC = () => {
                       : '尚未记录穿着'}
                   </div>
                 </div>
+                <span
+                  className="row-delete-btn"
+                  role="button"
+                  tabIndex={0}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    void handleDeleteItem(item);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      void handleDeleteItem(item);
+                    }
+                  }}
+                >
+                  删除
+                </span>
                 <span className="timeline-chev">→</span>
               </button>
             </li>
@@ -166,12 +197,30 @@ export const WardrobePage: React.FC = () => {
             <li key={item.id}>
               <button type="button" className="value-row" onClick={() => window.dispatchEvent(new CustomEvent('navigate', { detail: { page: 'clothing-detail', detailId: item.id } }))}>
                 <span className="value-rank">{index + 1}</span>
-                <img src={item.thumbnail} alt={item.name} className="value-thumb" />
+                <img src={getWardrobeItemImage(item)} alt={item.name} className="value-thumb" />
                 <div className="value-body">
                   <div className="value-name">{item.name}</div>
                   <div className="value-sub">{item.subCategory}</div>
                 </div>
                 <span className="value-price">{formatPrice(item.price)}</span>
+                <span
+                  className="row-delete-btn"
+                  role="button"
+                  tabIndex={0}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    void handleDeleteItem(item);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      void handleDeleteItem(item);
+                    }
+                  }}
+                >
+                  删除
+                </span>
               </button>
             </li>
           ))}

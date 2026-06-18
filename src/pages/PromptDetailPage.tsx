@@ -1,4 +1,10 @@
 import React, { useState } from 'react';
+import aiPromptsImage from '../assets/detail-images/ai-prompts.png';
+import outfitCommuteImage from '../assets/detail-images/outfit-commute.png';
+import clothingWhiteBlouseImage from '../assets/detail-images/clothing-white-blouse.png';
+import communityWorkwearImage from '../assets/detail-images/community-workwear.png';
+import communitySustainableImage from '../assets/detail-images/community-sustainable.png';
+import styleReportImage from '../assets/detail-images/style-report.png';
 import './PromptDetailPage.css';
 import { BackIcon, ArrowRightIcon } from '../components/Icons';
 
@@ -24,7 +30,7 @@ const PROMPTS: Record<ModuleType, PromptData[]> = {
       id: 'outfit-recommendation',
       title: '智能穿搭推荐',
       description: '根据天气、场合和用户风格偏好，生成个性化穿搭方案',
-      image: 'https://neeko-copilot.bytedance.net/api/text2image?prompt=fashion%20stylist%20ai%20recommendation%20interface%20elegant%20minimalist%20soft%20pink%20background&size=800x600',
+      image: aiPromptsImage,
       prompt: `你是一位专业的时尚穿搭顾问。请根据以下信息为用户生成今日穿搭推荐：
 
 【用户信息】
@@ -98,7 +104,7 @@ const PROMPTS: Record<ModuleType, PromptData[]> = {
       id: 'weather-adaptation',
       title: '天气适配建议',
       description: '根据天气变化提供穿搭调整建议',
-      image: 'https://neeko-copilot.bytedance.net/api/text2image?prompt=weather%20adaptation%20fashion%20styling%20umbrella%20raincoat%20elegant%20soft%20pink%20background&size=800x600',
+      image: outfitCommuteImage,
       prompt: `你是一位专业的时尚穿搭顾问。请根据天气变化为用户提供穿搭调整建议：
 
 【当前穿搭】
@@ -161,7 +167,7 @@ const PROMPTS: Record<ModuleType, PromptData[]> = {
       id: 'item-analysis',
       title: '单品智能分析',
       description: '分析衣橱单品的风格、搭配潜力和使用建议',
-      image: 'https://neeko-copilot.bytedance.net/api/text2image?prompt=clothing%20item%20analysis%20fashion%20wardrobe%20elegant%20minimalist%20soft%20pink%20background&size=800x600',
+      image: clothingWhiteBlouseImage,
       prompt: `你是一位专业的时尚穿搭顾问。请对用户衣橱中的单品进行智能分析：
 
 【单品信息】
@@ -249,7 +255,7 @@ const PROMPTS: Record<ModuleType, PromptData[]> = {
       id: 'wardrobe-optimization',
       title: '衣橱优化建议',
       description: '分析衣橱结构，提供优化建议',
-      image: 'https://neeko-copilot.bytedance.net/api/text2image?prompt=wardrobe%20optimization%20closet%20organization%20fashion%20minimalist%20elegant%20soft%20pink%20background&size=800x600',
+      image: styleReportImage,
       prompt: `你是一位专业的时尚穿搭顾问。请分析用户的衣橱结构并提供优化建议：
 
 【衣橱信息】
@@ -322,7 +328,7 @@ const PROMPTS: Record<ModuleType, PromptData[]> = {
       id: 'post-generation',
       title: '社区帖子生成',
       description: '根据用户穿搭生成社区分享帖子',
-      image: 'https://neeko-copilot.bytedance.net/api/text2image?prompt=social%20media%20fashion%20post%20community%20sharing%20elegant%20soft%20pink%20background&size=800x600',
+      image: communityWorkwearImage,
       prompt: `你是一位专业的时尚穿搭顾问。请根据用户的穿搭生成社区分享帖子：
 
 【穿搭信息】
@@ -382,7 +388,7 @@ const PROMPTS: Record<ModuleType, PromptData[]> = {
       id: 'interaction-response',
       title: '互动回复生成',
       description: '生成对社区帖子的互动回复',
-      image: 'https://neeko-copilot.bytedance.net/api/text2image?prompt=social%20interaction%20chat%20conversation%20fashion%20community%20elegant%20soft%20pink%20background&size=800x600',
+      image: communitySustainableImage,
       prompt: `你是一位专业的时尚穿搭顾问。请生成对社区帖子的互动回复：
 
 【帖子信息】
@@ -435,7 +441,7 @@ const PROMPTS: Record<ModuleType, PromptData[]> = {
       id: 'style-analysis',
       title: '个人风格分析',
       description: '分析用户的穿搭风格特征和发展建议',
-      image: 'https://neeko-copilot.bytedance.net/api/text2image?prompt=personal%20style%20analysis%20fashion%20portrait%20elegant%20minimalist%20soft%20pink%20background&size=800x600',
+      image: styleReportImage,
       prompt: `你是一位专业的时尚穿搭顾问。请分析用户的个人风格：
 
 【用户信息】
@@ -507,7 +513,7 @@ const PROMPTS: Record<ModuleType, PromptData[]> = {
       id: 'wardrobe-planning',
       title: '衣橱规划建议',
       description: '根据用户需求制定衣橱规划',
-      image: 'https://neeko-copilot.bytedance.net/api/text2image?prompt=wardrobe%20planning%20capsule%20closet%20fashion%20minimalist%20elegant%20soft%20pink%20background&size=800x600',
+      image: aiPromptsImage,
       prompt: `你是一位专业的时尚穿搭顾问。请为用户制定衣橱规划：
 
 【用户需求】
@@ -632,7 +638,14 @@ export const PromptDetailPage: React.FC<PromptDetailPageProps> = ({ module = 'ho
               onClick={() => setSelectedPrompt(prompt)}
             >
               <div className="prompt-card__image">
-                <img src={prompt.image} alt={prompt.title} loading="lazy" />
+                <img
+                  src={prompt.image}
+                  alt={prompt.title}
+                  loading="lazy"
+                  onError={(event) => {
+                    event.currentTarget.src = aiPromptsImage;
+                  }}
+                />
               </div>
               <div className="prompt-card__content">
                 <div className="prompt-card__header">
@@ -655,6 +668,16 @@ export const PromptDetailPage: React.FC<PromptDetailPageProps> = ({ module = 'ho
           </button>
           
           <div className="prompt-detail">
+            <div className="prompt-detail__hero">
+              <img
+                src={selectedPrompt.image}
+                alt={selectedPrompt.title}
+                loading="lazy"
+                onError={(event) => {
+                  event.currentTarget.src = aiPromptsImage;
+                }}
+              />
+            </div>
             <h2 className="prompt-detail__title">{selectedPrompt.title}</h2>
             <p className="prompt-detail__description">{selectedPrompt.description}</p>
             

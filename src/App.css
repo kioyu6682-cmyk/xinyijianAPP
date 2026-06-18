@@ -306,6 +306,11 @@ body {
   box-shadow: 0 -12px 48px rgba(232, 122, 138, 0.12);
 }
 
+.modal-content--upload-review {
+  max-height: min(86vh, 760px);
+  overflow-y: auto;
+}
+
 @keyframes slideUp {
   from {
     transform: translateY(100%);
@@ -333,6 +338,10 @@ body {
   margin-bottom: 1rem;
 }
 
+.upload-options--single {
+  grid-template-columns: 1fr;
+}
+
 .upload-option {
   display: flex;
   flex-direction: column;
@@ -346,6 +355,12 @@ body {
   background: var(--xy-surface-elevated);
   font-family: var(--xy-font);
   border: 1px solid var(--xy-line);
+}
+
+.upload-option--single {
+  flex-direction: row;
+  justify-content: center;
+  padding: 1rem;
 }
 
 .upload-option:hover {
@@ -372,6 +387,138 @@ body {
   font-size: 0.75rem;
   color: var(--xy-ink-muted);
   font-weight: 500;
+}
+
+.upload-file-input {
+  display: none;
+}
+
+.upload-review {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.upload-preview-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--xy-radius-lg);
+  background: var(--xy-pink-50);
+  border: 1px solid var(--xy-line);
+  aspect-ratio: 4 / 3;
+}
+
+.upload-preview-card img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.upload-preview-change {
+  position: absolute;
+  right: 0.8rem;
+  bottom: 0.8rem;
+  border: none;
+  border-radius: 999px;
+  padding: 0.45rem 0.8rem;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--xy-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: var(--xy-shadow-sm);
+  cursor: pointer;
+}
+
+.upload-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.upload-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.upload-field--full {
+  grid-column: 1 / -1;
+}
+
+.upload-field span {
+  color: var(--xy-ink-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.upload-field input,
+.upload-field select,
+.upload-field textarea {
+  width: 100%;
+  min-height: 2.65rem;
+  border: 1px solid var(--xy-line);
+  border-radius: var(--xy-radius-sm);
+  background: var(--xy-surface-elevated);
+  color: var(--xy-ink);
+  font-family: var(--xy-font);
+  font-size: 0.85rem;
+  padding: 0.68rem 0.75rem;
+  outline: none;
+  transition: var(--xy-transition);
+}
+
+.upload-field textarea {
+  resize: vertical;
+}
+
+.upload-field input:focus,
+.upload-field select:focus,
+.upload-field textarea:focus {
+  border-color: var(--xy-pink-300);
+  box-shadow: 0 0 0 3px rgba(232, 122, 138, 0.14);
+}
+
+.upload-field--color input {
+  padding: 0.3rem;
+  cursor: pointer;
+}
+
+.upload-review-actions {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.upload-review-actions .modal-close {
+  margin-top: 0;
+}
+
+.upload-save {
+  width: 100%;
+  padding: 0.85rem;
+  border: none;
+  border-radius: var(--xy-radius-md);
+  background: var(--xy-gradient-soft);
+  color: white;
+  font-family: var(--xy-font);
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: var(--xy-shadow);
+  transition: var(--xy-transition);
+}
+
+.upload-save:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--xy-shadow-hover);
+}
+
+.upload-save:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
 }
 
 .modal-close {

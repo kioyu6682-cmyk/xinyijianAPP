@@ -9,9 +9,14 @@
   padding: 1.5rem 0 2rem;
 }
 
-.eco-hero-icon {
-  font-size: 3.5rem;
-  margin-bottom: 0.75rem;
+.eco-hero-image {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: var(--xy-radius-lg);
+  border: 1px solid rgba(45, 106, 79, 0.16);
+  box-shadow: var(--xy-shadow-card);
+  margin-bottom: 1.2rem;
 }
 
 .eco-hero-title {

@@ -1,6 +1,7 @@
 // src/components/ClothesGrid.tsx
 import React from 'react';
 import type { ClothingItem, ClothingCategory } from '../types';
+import { getWardrobeItemImage } from '../utils/wardrobeImages';
 import './ClothesGrid.css';
 
 const CAT_LABEL: Record<ClothingCategory, string> = {
@@ -18,12 +19,14 @@ interface ClothesGridProps {
   items: ClothingItem[];
   onItemClick: (item: ClothingItem) => void;
   onToggleFavorite: (id: string) => void;
+  onDeleteItem?: (item: ClothingItem) => void;
 }
 
 export const ClothesGrid: React.FC<ClothesGridProps> = ({
   items,
   onItemClick,
-  onToggleFavorite
+  onToggleFavorite,
+  onDeleteItem,
 }) => {
   const getSleepingDays = (lastWorn?: Date) => {
     if (!lastWorn) return 999;
@@ -38,17 +41,25 @@ export const ClothesGrid: React.FC<ClothesGridProps> = ({
         const isSleeping = sleepingDays > 30;
 
         return (
-          <div 
+          <div
             key={item.id} 
             className="clothes-item"
+            role="button"
+            tabIndex={0}
             onClick={() => onItemClick(item)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onItemClick(item);
+              }
+            }}
           >
             {isSleeping && (
               <div className="sleep-badge">沉睡{sleepingDays}天</div>
             )}
             <div className="clothes-image">
               <img 
-                src={item.thumbnail} 
+                src={getWardrobeItemImage(item)}
                 alt={item.name}
                 className="clothes-image__img"
                 loading="lazy"
@@ -60,8 +71,10 @@ export const ClothesGrid: React.FC<ClothesGridProps> = ({
                 <span>{CAT_LABEL[item.category]} · {item.size}</span>
                 <span className="wear-count">穿过{item.wearCount}次</span>
               </div>
+              <span className="clothes-detail-link">查看详情</span>
             </div>
             <button 
+              type="button"
               className={`favorite-btn ${item.isFavorite ? 'active' : ''}`}
               onClick={(e) => {
                 e.stopPropagation();
@@ -70,6 +83,19 @@ export const ClothesGrid: React.FC<ClothesGridProps> = ({
             >
               {item.isFavorite ? '❤️' : '🤍'}
             </button>
+            {onDeleteItem && (
+              <button
+                type="button"
+                className="delete-item-btn"
+                aria-label={`删除${item.name}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDeleteItem(item);
+                }}
+              >
+                删除
+              </button>
+            )}
           </div>
         );
       })}

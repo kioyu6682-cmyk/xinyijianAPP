@@ -28,6 +28,33 @@ const OFFLINE_USER: AuthUser = {
   avatarEmoji: '👤'
 };
 
+const MOJIBAKE_PATTERN = new RegExp(
+  [
+    '\\uFFFD',
+    '\\u951F',
+    '\\u93C5',
+    '\\u6FB6',
+    '\\u93B4',
+    '\\u9983',
+    '\\u922B',
+    '\\u9231',
+    '\\u9241',
+    '\\u20AC',
+    '\\?\\?',
+  ].join('|'),
+);
+
+const normalizeUser = (userData: AuthUser): AuthUser => {
+  const nickname = userData.nickname?.trim();
+  const avatarEmoji = userData.avatarEmoji?.trim();
+
+  return {
+    ...userData,
+    nickname: !nickname || MOJIBAKE_PATTERN.test(nickname) ? OFFLINE_USER.nickname : nickname,
+    avatarEmoji: !avatarEmoji || MOJIBAKE_PATTERN.test(avatarEmoji) ? OFFLINE_USER.avatarEmoji : avatarEmoji,
+  };
+};
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -36,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const storedUser = localStorage.getItem('xinyijian_user');
     if (storedUser) {
       try {
-        setUser(JSON.parse(storedUser));
+        saveUser(normalizeUser(JSON.parse(storedUser)));
       } catch {
         localStorage.removeItem('xinyijian_user');
       }
@@ -48,8 +75,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const saveUser = (userData: AuthUser) => {
-    setUser(userData);
-    localStorage.setItem('xinyijian_user', JSON.stringify(userData));
+    const normalizedUser = normalizeUser(userData);
+    setUser(normalizedUser);
+    localStorage.setItem('xinyijian_user', JSON.stringify(normalizedUser));
   };
 
   const login = useCallback(

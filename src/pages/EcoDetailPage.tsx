@@ -1,5 +1,6 @@
 import React from 'react';
 import { BackIcon } from '../components/Icons';
+import ecoHeroImage from '../assets/detail-images/eco-footprint.png';
 import './EcoDetailPage.css';
 
 interface Props {
@@ -31,7 +32,7 @@ export const EcoDetailPage: React.FC<Props> = ({ onBack }) => {
       </header>
 
       <div className="eco-hero">
-        <div className="eco-hero-icon">🌍</div>
+        <img src={ecoHeroImage} alt="环保足迹视觉图" className="eco-hero-image" />
         <h1 className="eco-hero-title">环保足迹</h1>
         <p className="eco-hero-sub">本月通过衣橱复用减少的环境影响</p>
         <div className="eco-hero-total">

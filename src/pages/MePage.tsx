@@ -222,7 +222,9 @@ export const MePage: React.FC = () => {
           <button
             type="button"
             className="me-stat"
-            onClick={() => handleMenuClick(() => show('穿搭日历：本周已记录 4 天'))}
+            onClick={() => handleMenuClick(() =>
+              window.dispatchEvent(new CustomEvent('navigate', { detail: { page: 'calendar' } }))
+            )}
           >
             <span className="me-stat__num">{user ? '4' : '--'}</span>
             <span className="me-stat__label">本周穿搭</span>
